@@ -1,0 +1,27 @@
+camera:
+  default_profile: "medium"
+
+profiles:
+  low:
+    resolution: "320x240"
+    fps: 15
+    quality: 15
+    exposure: "auto"
+
+  medium:
+    resolution: "640x480"
+    fps: 15
+    quality: 12
+    exposure: "auto"
+
+  high:
+    resolution: "800x600"
+    fps: 10
+    quality: 10
+    exposure: "auto"
+
+motion:
+  detection_enabled: true
+  sensitivity: "medium"
+  min_event_interval_ms: 1500
+s

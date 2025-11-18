@@ -1,0 +1,61 @@
+ESP32-CAM Firmware Development Roadmap
+
+The following order prioritizes building the foundational services (config, hardware I/O) first, followed by internal and external communication, and finally, the high-level application logic.
+
+Phase 1: Foundation and Configuration (The Core)
+
+Goal: Establish the hardware platform, essential utilities, and non-volatile configuration loading.
+
+Project Setup (platformio.ini): Set up the ESP32-CAM board, toolchain, and necessary frameworks (like Arduino/ESP-IDF and FreeRTOS).
+
+Configuration Manager (config_manager.h/cpp): Implement the logic to read/write settings (e.g., WiFi credentials, device IDs, camera parameters) from ESP32's non-volatile memory (NVS). Testing Goal: Read default configuration and successfully write a new value that persists across a reboot.
+
+Basic I/O (main.cpp): Write the initial main.cpp to initialize the system and blink a basic status LED (the "Heartbeat"). This confirms the system clock and basic execution are functional.
+
+SD Card Storage (storage_manager.h/cpp): Implement the initialization and mounting of the SD card. Testing Goal: Successfully read the file system and create/delete a test file.
+
+Phase 2: Internal Serial Communication (The Protocol)
+
+Goal: Establish reliable, concurrent communication with the external LED display node. This must be stable before any application uses it.
+
+Protocol Definition (led_protocol.h): Define the final Message_t structure, command IDs, and protocol constants (delimiter, CRC type).
+
+Low-Level Driver (led_protocol.cpp - UART/Ring Buffer): Implement the core UART driver (init, baud rate, hardware setup) and the crucial Ring Buffer for byte-by-byte transfer. Implement the RX Interrupt Service Routine (ISR) to push bytes to the Ring Buffer. Testing Goal: Send random bytes to the ESP32 and successfully read them out of the Ring Buffer in a polling loop (temporary test harness).
+
+Protocol Parser Task (led_protocol.cpp - FreeRTOS Task): Implement the Protocol Parser Task that runs the State Machine logic. This task reads the Ring Buffer, validates the message (CRC/checksum), and posts the complete Message_t to a FreeRTOS Command Queue. Testing Goal: Send a known, valid test packet via serial and verify that the structured Message_t appears correctly in the command queue.
+
+Phase 3: Actuators and Sensors (The Hardware)
+
+Goal: Get local hardware working and controlled by simple test commands.
+
+LED Driver (led_display.h/cpp): Implement the translation layer. The functions in led_display.cpp should now take a high-level command (e.g., LED_ShowStatus(RED)) and use the led_protocol.h functions to encode and send the command via the serial link. Testing Goal: Send a command via serial and see the external LED display respond correctly.
+
+Servo Control (servo_controller.h/cpp): Implement the PWM driver and control logic for the pan/tilt servos. Testing Goal: Manually call Servo_SetAngle(PAN, TILT) from main.cpp and verify the physical servos move to the correct position.
+
+Motion Handler (motion_handler.h/cpp): Implement the PIR sensor initialization and the GPIO Interrupt Handler for the PIR. The handler should post a MOTION_DETECTED event to the central command queue. Testing Goal: Verify that movement in front of the PIR sensor correctly triggers a software event.
+
+Phase 4: Networking and Application Logic (The Brain)
+
+Goal: Connect the system to the network and create the top-level control logic.
+
+Network Setup (main.cpp): Implement WiFi connection logic using the configurations loaded in Phase 1.
+
+Communication Server (comm_server.h/cpp): Implement the HTTP server and expose endpoints for control (e.g., /api/move?pan=90) and for the camera stream. This server will receive HTTP commands and push them onto the same central FreeRTOS Command Queue used in Phase 2. Testing Goal: Connect to the ESP32 via a browser and verify basic endpoints work (e.g., /status).
+
+Camera Handler (camera_handler.h/cpp): Implement the ESP32's camera driver and integrate it with the comm_server.cpp to start serving the MJPEG video stream. Testing Goal: View the live video stream in a browser.
+
+Phase 5: Integration and Supervisor (The Orchestration)
+
+Goal: Finalize the main.cpp supervisor task to orchestrate all other modules.
+
+Central Command Dispatch (main.cpp): Create the main Supervisor FreeRTOS Task. This task sits on the central FreeRTOS Command Queue (populated by both the Protocol Parser Task and the Comm Server Task).
+
+Final Logic Implementation: Within the Supervisor Task, implement the final switch/case logic to route commands:
+
+Command: SET_ANGLE (from HTTP) $\to$ Calls servo_controller.cpp.
+
+Event: MOTION_DETECTED (from PIR) $\to$ Calls camera_handler.cpp (to take a snapshot) AND led_display.cpp (to flash a warning).
+
+Stress Testing: Test the system under heavy load: stream video, move the servo constantly, and flood the serial port with commands simultaneously.
+
+This phased approach ensures you isolate errors to the specific module being developed, significantly simplifying the debugging process.

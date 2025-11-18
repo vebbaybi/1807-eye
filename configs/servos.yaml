@@ -1,0 +1,45 @@
+servos:
+  esp32:
+    pan_pin: 12
+    tilt_pin: 13
+
+    pan_limits:
+      min: 10
+      max: 170
+      home: 90
+
+    tilt_limits:
+      min: 20
+      max: 150
+      home: 90
+
+    speed:
+      degrees_per_second: 180
+
+  pi:
+    pan_pin: 17
+    tilt_pin: 27
+
+    pan_limits:
+      min: 15
+      max: 165
+      home: 90
+
+    tilt_limits:
+      min: 25
+      max: 140
+      home: 90
+
+    speed:
+      degrees_per_second: 160
+
+scan_mode:
+  enabled: true
+  sweep_left: 30
+  sweep_right: 150
+  sweep_speed_dps: 90
+
+tracking:
+  enabled: true
+  smoothing_factor: 0.4
+  max_step_dps: 120

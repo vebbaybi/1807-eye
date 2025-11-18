@@ -1,0 +1,34 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - "build/**"
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+
+  strong-mode:
+    implicit-casts: false
+    implicit-dynamic: false
+
+  errors:
+    missing_return: error
+    dead_code: warning
+    unused_import: warning
+
+linter:
+  rules:
+    always_declare_return_types: true
+    avoid_print: true
+    avoid_unused_constructor_parameters: true
+    avoid_redundant_argument_values: true
+    constant_identifier_names: false
+    library_private_types_in_public_api: false
+    prefer_const_constructors: true
+    prefer_const_literals_to_create_immutables: true
+    prefer_final_fields: true
+    prefer_final_locals: true
+    sized_box_for_whitespace: true
+    sort_constructors_first: true
+    sort_pub_dependencies: true
+    unawaited_futures: true
+  

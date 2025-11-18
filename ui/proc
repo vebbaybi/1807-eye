@@ -1,0 +1,182 @@
+## 1. Start order inside `ui/flutter_console/`
+
+We want to get to “visible UI” with the minimum number of files touched, but in a *clean* way.
+
+The order:
+
+1. `pubspec.yaml`
+2. `lib/core/app_theme.dart`
+3. `lib/core/env.dart` (stub)
+4. `lib/ui/pages/console_page.dart` (static UI)
+5. `lib/ui/widgets/*` (just enough to render the layout)
+6. `lib/main.dart` (wire theme + initial route)
+
+**Only after that**: state, models, services.
+
+So: **we build a static console first using mock state inside the widgets themselves**, then later we move that into `state/` and `data/`.
+
+---
+
+## 2. Minimal dependency story (for now)
+
+For the **first visible UI**, you only need:
+
+* `flutter` SDK itself
+* `flutter_hooks` or nothing (we can start without)
+* `riverpod` or not yet (we haven’t hit state yet)
+* no HTTP, no ws, no JSON yet
+
+So in `pubspec.yaml` first pass, we keep dependencies minimal, then grow.
+
+---
+
+## 3. Visual layout we’ll aim for (one screen)
+
+On `console_page.dart`, you’ll see something like this **visually**:
+
+* Top: header bar
+
+  * “1807 EYE”
+  * small chip for System OK / Warning / Error
+  * maybe current mode label
+
+* Body split (desktop shape):
+
+  * Left side (majority width):
+
+    * `CameraPanel` – large box, placeholder gradient, label “MJPEG / PiCam”
+  * Right side (stacked):
+
+    * `NodeHealthPanel` – 3 cards: ESP32, Pi, LED
+    * `ModeControls` – button group: Idle / Scan / Track / Record on motion
+    * `CameraControls` – dropdown(s) + toggles
+    * `ServoControls` – manual arrows / center / preset buttons
+
+* Bottom (full width):
+
+  * `EventsTimeline` – vertical list showing fake events
+
+All of this driven by **hardcoded mock values** so you can visually inspect proportions, colors, spacing.
+
+---
+
+## 4. File responsibilities for phase “visible UI only”
+
+You already have the folders, here's what each file will carry in **this first phase**:
+
+### `pubspec.yaml`
+
+* Define app name and version
+* Add basic dependencies only (flutter + maybe one state lib if you want to lock it early)
+* Register `assets/` if you want to load logos or fonts later, but not mandatory for first run
+
+### `lib/core/app_theme.dart`
+
+* Define:
+
+  * background color
+  * surface color
+  * accent color
+  * text color
+  * chip styles
+  * card styles
+* Provide a single `ThemeData` for the whole app that gives the console its “1807” look
+
+### `lib/core/env.dart`
+
+* For now: static constants or minimal stub (base URL, ws URL)
+* They won’t be used yet, but it locks in the pattern
+
+### `lib/ui/pages/console_page.dart`
+
+* Single `Scaffold`
+* Uses:
+
+  * `CameraPanel`
+  * `NodeHealthPanel`
+  * `ModeControls`
+  * `CameraControls`
+  * `ServoControls`
+  * `EventsTimeline`
+* For now, each child gets **mocked props** hard-coded right in the page
+
+### `lib/ui/widgets/*.dart`
+
+Initial focus:
+
+* `camera_panel.dart`
+
+  * Box with “Live Feed” label
+  * Overlay chips for: mode, profile, connection status
+* `node_health_panel.dart`
+
+  * 3 cards with:
+
+    * Node name (ESP32-CAM / Raspberry Pi / LED)
+    * Status chip (“OK” / “Offline” / “Warn”)
+    * Some fake metrics values
+* `mode_controls.dart`
+
+  * Row of toggle-like buttons (Idle / Scan / Track / Record)
+  * Highlight the “active” one via mock data
+* `camera_controls.dart`
+
+  * Fake dropdown or buttons for “Low / Medium / High”
+* `servo_controls.dart`
+
+  * 4 arrows + Center + Preset buttons (inactive for now)
+* `events_timeline.dart`
+
+  * Hardcoded list of 5 events with time, type, message
+
+No actual models yet, just simple widget parameters or even hard-coded constants, so we move fast.
+
+### `lib/main.dart`
+
+* Build `MaterialApp` with:
+
+  * theme from `app_theme.dart`
+  * home = `ConsolePage()`
+* No routing, no navigation beyond this one screen yet
+
+---
+
+## 5. Phase boundary: “static console complete”
+
+You know this phase is done when:
+
+* `flutter run` shows:
+
+  * proper dark theme
+  * layout that looks like a control console
+  * no red errors in layout
+  * everything resizes sensibly on different window sizes
+
+At that point:
+
+* You have **visual skin** for 1807-EYE
+* You have **clear anchors** where real data and actions will plug in
+* You haven’t tangled UI logic and backend logic
+
+Only then we move to the engine:
+
+* move mock state into `state/app_state.dart`
+* define `data/models/*`
+* wire repository + ws_client + api_client
+* connect to Pi backend
+
+---
+
+## 6. What I’ll do next when you say “write”
+
+When you’re ready for code, the order will be:
+
+1. `pubspec.yaml` – full, proper dependencies and env
+2. `lib/core/app_theme.dart` – full theme
+3. `lib/main.dart` – minimal but complete hook-up
+4. `lib/ui/pages/console_page.dart` – full static layout
+5. `lib/ui/widgets/*` – full static components
+
+All as **one cohesive, compile-ready app**, not fragments.
+
+For now, you’ve got the roadmap: we start with a **static, strongly themed console** so you can look at 1807-EYE before it ever talks to a single sensor.

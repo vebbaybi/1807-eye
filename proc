@@ -1,0 +1,219 @@
+This document describes the full build process for the 1807-EYE system across all three nodes: **ESP32-CAM (Node 1)**, **Raspberry Pi (Node 2)**, and the **Arduino LED Health Display (Node 3)**.
+Follow each phase in order. All wiring, mechanical notes, and GPIO assignments must match the specifications in `docs/HARDWARE_LAYOUT.md`.
+
+---
+
+# **🛠️ Phase I — Hardware Assembly & Initial Wiring**
+
+This phase constructs both physical tracking heads, attaches the sensors, and establishes proper power distribution.
+
+## **1. Mounting and Assembly**
+
+* Print **pan_tilt_mount.stl** from `assets/mechanical/`.
+* Assemble the **two SG90/MG90S servos** into the pan–tilt bracket.
+* Mount the respective camera modules:
+
+  * **ESP32-CAM** on Node 1.
+  * **PiCam** on Node 2 (connected later to the Pi CSI port).
+
+Both pan–tilt heads must be able to sweep their full angle range without cable strain.
+
+---
+
+## **2. Power Stabilization & Separation (CRITICAL)**
+
+This system uses **split power rails** because servos produce voltage sag and noise.
+
+### **Node 1 — ESP32-CAM**
+
+* Solder a **1000 µF capacitor** across **5V and GND** on the ESP32-CAM.
+  This prevents brownouts during servo movement or Wi-Fi bursts.
+
+### **Shared Servo Rail**
+
+* All **four servos** (two per node) must run from a **dedicated 5V power rail** capable of supplying stable current.
+* The servo rail must **never** pull power from the ESP32 internal 5V pin.
+
+### **Ground Unity**
+
+To prevent floating reference issues:
+
+* The **servo power GND**, **ESP32-CAM GND**, and **Raspberry Pi GND** must be tied together.
+* This forms a **single common reference** for all PWM, serial, and sensor signals.
+
+This grounding requirement is fully detailed in `docs/HARDWARE_LAYOUT.md`.
+
+---
+
+## **3. Sensor Wiring**
+
+### **Node 1 — ESP32-CAM**
+
+Wire the following:
+
+* **Two servo signal pins** → GPIO pins defined in `configs/servos.yaml`.
+* **PIR sensor signal** → PIR GPIO defined in `configs/system.yaml`.
+
+The PIR sensor ground must be tied to the same ground unity.
+
+### **Node 2 — Raspberry Pi**
+
+* Connect the **PiCam** to the CSI ribbon port.
+* Connect the Pi’s **servo signal** and **PIR input** pins to the GPIO header (or to a servo HAT if used).
+
+All pin numbers must match the final specs in `configs/servos.yaml` and `docs/HARDWARE_LAYOUT.md`.
+
+---
+
+# **💻 Phase II — Software Configuration & Build**
+
+This phase configures all YAML files and builds the firmware for Node 1 and Node 3, followed by Pi configuration.
+
+## **1. Configuration (configs/)**
+
+### **system.yaml**
+
+* Set Wi-Fi SSID and password.
+* Assign static IP addresses for:
+
+  * Node 1 (ESP32-CAM)
+  * Node 2 (Raspberry Pi)
+* Define the MQTT broker address and ports.
+
+### **servos.yaml**
+
+* Define GPIO assignments for all four servos.
+* Enter:
+
+  * minimum angles
+  * maximum angles
+  * center/home angles
+  * movement speeds
+  * scan pattern parameters
+
+### **camera.yaml**
+
+* Select default resolution, FPS, JPEG quality, and exposure settings for Node 1.
+
+### **led.yaml**
+
+* Define LED patterns, alert thresholds, and the serial line used by the Pi to reach the LED health node.
+
+---
+
+## **2. Build — Node 1 (ESP32-CAM)**
+
+### **Containerized Build Environment**
+
+Use Docker Compose to build the PlatformIO firmware environment.
+
+### **Cross-Compile ESP32 Firmware**
+
+The PlatformIO build links together:
+
+* `main.cpp`
+* `camera_handler.cpp`
+* `motion_handler.cpp`
+* `servo_controller.cpp`
+* and all other modules
+
+The build process automatically loads configuration values from the YAML files.
+
+---
+
+## **3. Deployment — Node 2 (Raspberry Pi)**
+
+### **OS Setup**
+
+* Flash Raspberry Pi OS onto the SD card.
+* Enable the **Camera Interface** using the system configuration tool.
+
+### **Deploy Pi Firmware**
+
+Copy the entire `pi_firmware/` directory to the Pi.
+
+### **Install Python Dependencies**
+
+Install required packages for:
+
+* networking
+* image processing
+* tracking logic
+* MQTT communication
+* serial communication with the Arduino LED node
+
+Exact packages are enumerated in `docs/API_SPEC.md`.
+
+---
+
+# **🌐 Phase III — Deployment & Verification**
+
+This phase deploys binaries, brings the system online, and verifies inter-node communication.
+
+## **1. Flashing Node 1 (ESP32-CAM)**
+
+### **Enter Programming Mode**
+
+* Connect USB-to-TTL adapter.
+* Temporarily pull **GPIO 0 → GND**.
+
+### **Upload Firmware**
+
+Flash the compiled binary onto the ESP32-CAM.
+Once complete:
+
+* Remove GPIO 0 from GND.
+* Apply clean 5V power from the servo rail supply (not USB).
+
+---
+
+## **2. Configure Node 2 (Raspberry Pi)**
+
+### **Autostart Services**
+
+Configure service managers so that:
+
+* the backend API (`server.py`)
+* the tracking logic (`servo_tracker.py`)
+* the LED bridge (`led_bridge.py`)
+
+all start automatically on boot.
+
+The Pi becomes the orchestrator for:
+
+* camera status
+* servo targets
+* system health
+* LED pattern output
+* event logging
+
+---
+
+## **3. Final System Verification (LUNA / AINOR Interface)**
+
+### **Stream Verification**
+
+On the tablet interface:
+
+* Confirm the **low-latency MJPEG feed** from Node 1.
+* Confirm the **high-fidelity PiCam stream** from Node 2.
+
+### **Tracking Validation**
+
+Trigger each PIR sensor.
+
+Expected behavior:
+
+1. Node 1 and Node 2 servos snap to their configured “Area of Concern” angles.
+2. ESP32 publishes a motion event.
+3. Pi receives it, logs it, updates the `status_model`, and forwards an LED alert pattern.
+4. Arduino LED node changes to the appropriate pattern.
+5. Flutter console receives live updates via WebSocket and reflects:
+
+   * motion event
+   * node status change
+   * LED pattern state
+
+System is now fully online and verified.
+
+

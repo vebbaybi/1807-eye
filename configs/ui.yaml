@@ -1,0 +1,20 @@
+ui:
+  app_name: "1807 EYE Console"
+  theme: "dark"
+
+backend:
+  http_base_url: "http://192.168.1.51:8080"
+  ws_url: "ws://192.168.1.51:8080/ws"
+
+polling:
+  status_interval_ms: 2000
+  events_interval_ms: 5000
+
+display:
+  show_tracking_overlay: true
+  show_motion_boxes: true
+  default_zoom: 1.0
+
+limits:
+  max_event_entries: 200
+  log_file: "/var/log/eye/1807-ui.log"

@@ -1,0 +1,35 @@
+led:
+  serial_baud: 115200
+
+patterns:
+  normal:
+    id: 1
+    name: "heartbeat_ok"
+    brightness: 180
+
+  warning:
+    id: 2
+    name: "warning_blink"
+    brightness: 200
+
+  error:
+    id: 3
+    name: "critical_flash"
+    brightness: 255
+
+  motion_detected:
+    id: 4
+    name: "motion_event"
+    brightness: 220
+
+  tracking_active:
+    id: 5
+    name: "tracking_pulse"
+    brightness: 200
+
+mappings:
+  system_ok: "normal"
+  system_warning: "warning"
+  system_error: "error"
+  motion_event: "motion_detected"
+  tracking_mode: "tracking_active"

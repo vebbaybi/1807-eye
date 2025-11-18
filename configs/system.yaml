@@ -1,0 +1,38 @@
+system:
+  system_id: "1807-eye"
+  version: "1.0"
+
+network:
+  wifi_ssid: ""            # Your Wi-Fi network name
+  wifi_password: ""        # Wi-Fi password
+
+nodes:
+  esp32:
+    id: "node1-esp32"
+    ip: "192.168.1.50"     # Static IP for MJPEG + REST
+    mqtt_topic: "eye/node1"
+  pi:
+    id: "node2-pi"
+    ip: "192.168.1.51"     # Static IP for backend + WS
+    mqtt_topic: "eye/node2"
+  led:
+    id: "node3-led"
+    serial_port: "/dev/ttyUSB0"  
+    serial_baud: 115200
+
+mqtt:
+  broker_ip: "192.168.1.52"
+  broker_port: 1883
+  telemetry_topic: "eye/telemetry"
+  events_topic: "eye/events"
+
+runtime:
+  heartbeat_interval_ms: 1000
+  status_push_interval_ms: 3000
+  motion_event_cooldown_ms: 2000
+
+logging:
+  level: "info"
+  store_events: true
+  max_event_history: 250
+  log_file: "/var/log/eye/1807-system.log"

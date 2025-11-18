@@ -1,0 +1,140 @@
+1807-EYE/                                      # Root of the full multi-node system
+│
+├── .devcontainer/                             # VS Code containerized dev environment
+│   ├── devcontainer.json                      # Container definition
+│   └── Dockerfile.dev                         # Toolchains + PlatformIO + Python + Flutter
+│
+├── .vscode/                                   # Editor settings for consistency
+│   └── settings.json                          # Formatting, extensions, include paths
+│
+├── docker/                                    # Docker blueprints for CI + backend runtime
+│   ├── Dockerfile.firmware                    # Builds ESP32 + Arduino firmware via PlatformIO
+│   └── Dockerfile.processing                  # Runs the Pi backend API + WS stack for testing
+│
+├── docs/                                      # Architecture + specs for every subsystem
+│   ├── ARCHITECTURE.md                        # High-level diagram of Pi, ESP32, LED, Flutter
+│   ├── HARDWARE_LAYOUT.md                     # Wiring, pin maps, power, mechanical layout
+│   ├── API_SPEC.md                            # HTTP, WS, Serial protocol + payload contracts
+│   ├── LED_DISPLAY.md                         # Arduino LED patterns + serial command spec
+│   ├── RPI_IMAGER.md
+│   └── UI_SPEC.md                             # Flutter console layout + UX + state model
+│
+├── configs/                                   # YAML configuration for behaviour tuning
+│   ├── system.yaml                            # Node IDs, roles, IPs, logging, flags
+│   ├── camera.yaml                            # ESP32 camera profiles + image tuning
+│   ├── servos.yaml                            # Servo geometry, angle limits, speeds
+│   ├── led.yaml                               # LED node patterns, brightness, alerts
+│   └── ui.yaml                                # Flutter console endpoints + refresh rates
+│
+├── firmware/                                  # ESP32-CAM firmware (Node 1, pure C/C++)
+│   ├── include/                               # Public headers for ESP32 modules
+│   │   ├── config_manager.h                   # Loads system + camera + servo config
+│   │   ├── camera_handler.h                   # Camera init/stream/capture interface
+│   │   ├── storage_manager.h                  # SD card access + rotation + snapshots
+│   │   ├── comm_server.h                      # HTTP stream + command endpoints
+│   │   ├── motion_handler.h                   # PIR interrupt + motion events
+│   │   ├── led_protocol.h                     # Serial protocol commands + pattern IDs
+│   │   ├── led_display.h                      # LED driver API (patterns + animations)
+│   │   └── servo_controller.h                 # Pan/Tilt control + tracking math
+│   │
+│   ├── src/                                   # ESP32 implementation sources
+│   │   ├── main.cpp                           # Boot, init, FreeRTOS tasks, supervisors
+│   │   ├── camera_handler.cpp                 # ESP32 camera driver integration
+│   │   ├── storage_manager.cpp                # SD storage logic
+│   │   ├── comm_server.cpp                    # HTTP server + control routing
+│   │   ├── motion_handler.cpp                 # PIR handling + motion events
+│   │   ├── led_protocol.cpp                   # Command parsing + protocol handling
+│   │   └── led_display.cpp                    # LED animations + visual states
+│   │   └── servo_controller.cpp               # PWM driver + servo behaviour
+│   │
+│   └── lib/                                   # Local PlatformIO libraries (auto-managed0)
+│        └── platformio.ini                         # PlatformIO env for Arduino board
+│
+├── pi_firmware/                               # Raspberry Pi backend (Node 2, Python)
+│   ├── server.py                              # HTTP API + WebSocket + command router
+│   ├── servo_tracker.py                       # Target computation for tracking modes
+│   ├── status_model.py                        # Canonical global system state
+│   ├── led_bridge.py                          # Serial bridge Pi → Arduino LED
+│   └── motion_detector.sh                     # Startup/watchdog for Pi processes
+│
+├── ui/                                        # Flutter console frontend (cross-platform)
+│   └── flutter_console/                       # Full Flutter application
+│       ├── pubspec.yaml                       # Dependencies: Riverpod/Bloc, WS, HTTP
+│       ├── analysis_options.yaml              # Static analysis rules
+│       │
+│       ├── lib/                               # Flutter source code
+│       │   ├── main.dart                      # App entry + root theme + routes
+│       │   │
+│       │   ├── core/                          # Foundation (theme, routing, env)
+│       │   │   ├── app_theme.dart             # Colors, surfaces, typography, tokens
+│       │   │   ├── app_routes.dart            # Navigation definitions
+│       │   │   └── env.dart                   # Backend IP + WS URLs
+│       │   │
+│       │   ├── data/                          # Data layer (models + services)
+│       │   │   ├── models/                    # Dart data classes for backend state
+│       │   │   │   ├── system_status.dart     # Global model (mode + nodes + metrics)
+│       │   │   │   ├── node_status.dart       # ESP32/Pi/LED node state
+│       │   │   │   ├── camera_profile.dart    # Camera resolution/fps profiles
+│       │   │   │   ├── servo_state.dart       # Angles + limits + presets
+│       │   │   │   └── event_entry.dart       # Log/event timeline entries
+│       │   │   │
+│       │   │   ├── services/                  # Backend communication
+│       │   │   │   ├── api_client.dart        # REST client for Pi backend
+│       │   │   │   ├── ws_client.dart         # WebSocket/SSE live update client
+│       │   │   │   └── repo.dart              # Repo merging REST snapshots + WS deltas
+│       │   │   │
+│       │   │   └── mappers/                   # JSON ↔ model converters
+│       │   │       └── dto_mappers.dart       # All backend mappings
+│       │   │
+│       │   ├── state/                         # App-level state management
+│       │   │   ├── app_state.dart             # Root UI state container
+│       │   │   ├── app_notifier.dart          # Riverpod/Bloc controller for state
+│       │   │   └── events_buffer.dart         # Timeline buffer logic
+│       │   │
+│       │   ├── ui/                            # Visual components + screens
+│       │   │   ├── pages/                     # App screens
+│       │   │   │   └── console_page.dart      # Main console (camera + health + controls)
+│       │   │   │
+│       │   │   ├── widgets/                   # Composite UI blocks
+│       │   │   │   ├── camera_panel.dart      # IP stream viewer + overlays
+│       │   │   │   ├── node_health_panel.dart # ESP32/Pi/LED health cards
+│       │   │   │   ├── mode_controls.dart     # Idle/Scan/Track/Record mode UI
+│       │   │   │   ├── camera_controls.dart   # Profile/quality controls
+│       │   │   │   ├── servo_controls.dart    # Manual joystick + presets
+│       │   │   │   └── events_timeline.dart   # Motion + alert events list
+│       │   │   │
+│       │   │   └── components/                # Reusable primitives
+│       │   │       ├── status_chip.dart       # OK/Warn/Error/Offline badge
+│       │   │       ├── metric_tile.dart       # CPU/Temp/Usage tiles
+│       │   │       └── section_card.dart      # Styled panel container
+│       │   │
+│       │   └── utils/                         # Helpers
+│       │       ├── time_format.dart           # Timestamps → readable UI
+│       │       └── logging.dart               # Debug helpers
+│       │
+│       ├── assets/                            # Flutter assets
+│       │   ├── images/                        # Logos, icons, console visuals
+│       │   └── fonts/                         # Optional custom fonts
+│       │
+│       └── test/                              # Flutter tests
+│           └── console_test.dart              # Console widget + dataflow tests
+│
+├── interfaces/                                # Host-side tools for deeper integration
+│   ├── data_client.py                         # Bulk stream pulls, offline video processing
+│   └── health_monitor.py                      # Long-term health logging + remote metrics
+│
+├── assets/                                    # Mechanical + circuitry assets
+│   ├── mechanical/                            # 3D parts for camera + LED assembly
+│   │   ├── pan_tilt_mount.stl                 # ESP32 pan/tilt mount
+│   │   └── led_bracket.stl                    # LED display housing
+│   │
+│   └── schematics/                            # Electrical diagrams
+│       ├── wiring_diagram.png                 # Full wiring: ESP32 + Servo + Pi + LED
+│       ├── led_wiring.png                     # Arduino LED node wiring
+│       └── serial_topology.png                # Serial + network map of all nodes
+│
+├── .gitignore                                 # Ignore builds/logs/generated files
+├── docker-compose.yml                         # Orchestration for Pi backend + dev tools
+├── platformio.ini                             # PlatformIO root config (ESP32 + Arduino envs)
+├── LICENSE                                    # License for the entire project
+└── README.md                                  # Overview + setup + flashing + console usage
