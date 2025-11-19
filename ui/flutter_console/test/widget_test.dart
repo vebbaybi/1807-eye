@@ -9,11 +9,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:eye_console/main.dart';
+//create MyApp class in main.dart for this test to work
 
 void main() {
   testWidgets('Counter increments smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const EyeConsoleApp());
 
     // Verify that our counter starts at 0.
     expect(find.text('0'), findsOneWidget);
